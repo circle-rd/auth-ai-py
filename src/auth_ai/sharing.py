@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 RESOURCE_SCOPE_KEY: Final = "resources"
 _USER_PATH: Final = "/api/user"
 _RESOURCES_PATH: Final = f"{_USER_PATH}/resources"
+_ORGANIZATIONS_PATH: Final = f"{_USER_PATH}/organizations"
+_ORGANIZATION_ID_PATTERN: Final = r"^[A-Za-z0-9_-]{1,128}$"
 
 
 class Resource(ApiModel):
@@ -79,7 +81,27 @@ class Organization(ApiModel):
     slug: str | None = None
     logo: str | None = None
     role: str
+    team: bool
+    public: bool
     created_at: datetime
+
+
+class Team(ApiModel):
+    """A team visible to the caller, member or not."""
+
+    id: str
+    name: str
+    slug: str | None = None
+    logo: str | None = None
+    public: bool
+    member: bool
+    role: str | None = None
+    created_at: datetime
+
+
+class TeamsPage(ApiModel):
+    teams: list[Team]
+    total: int
 
 
 class MemberApplication(ApiModel):
@@ -140,6 +162,10 @@ class _OrganizationList(ApiModel):
     organizations: list[Organization]
 
 
+class _OrganizationResponse(ApiModel):
+    organization: Organization
+
+
 class _ApplicationList(ApiModel):
     applications: list[MemberApplication]
 
@@ -182,11 +208,67 @@ class ResourceSharingClient:
         """The organizations the user belongs to, for an organization audience."""
         response = await self._http.request(
             "GET",
-            f"{_USER_PATH}/organizations",
+            _ORGANIZATIONS_PATH,
             scope=RESOURCE_SCOPE_KEY,
             schema=_OrganizationList,
         )
         return response.organizations
+
+    async def list_teams(
+        self,
+        *,
+        query: str | None = None,
+        member: bool | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> TeamsPage:
+        """Teams visible to the caller: public teams plus the caller's own teams."""
+        normalized = query.strip() if query is not None else None
+        if normalized is not None and not 1 <= len(normalized) <= 100:
+            raise ERR.CFG_001("Invalid team query: must be 1 to 100 characters")
+        if member is not None and not isinstance(member, bool):
+            raise ERR.CFG_001("Invalid team query: member must be a boolean")
+        if limit is not None and not 1 <= limit <= 100:
+            raise ERR.CFG_001("Invalid team query: limit must be between 1 and 100")
+        if offset is not None and offset < 0:
+            raise ERR.CFG_001("Invalid team query: offset cannot be negative")
+        return await self._http.request(
+            "GET",
+            f"{_ORGANIZATIONS_PATH}/discover",
+            scope=RESOURCE_SCOPE_KEY,
+            query={
+                "query": normalized,
+                "member": None if member is None else ("true" if member else "false"),
+                "limit": limit,
+                "offset": offset,
+            },
+            schema=TeamsPage,
+        )
+
+    async def update_organization(self, organization_id: str, *, public: bool) -> Organization:
+        """Changes a team's visibility. Only its owner may do it through this API."""
+        self._validate_organization_id(organization_id, "organization id")
+        if not isinstance(public, bool):
+            raise ERR.CFG_001("Invalid team: public must be a boolean")
+        response = await self._http.request(
+            "PATCH",
+            self._organization_path(organization_id),
+            scope=RESOURCE_SCOPE_KEY,
+            body={"public": public},
+            schema=_OrganizationResponse,
+        )
+        return response.organization
+
+    async def join_public_team(self, organization_id: str) -> Organization:
+        """Joins a public team directly, as a plain member."""
+        self._validate_organization_id(organization_id, "organization id")
+        response = await self._http.request(
+            "POST",
+            f"{self._organization_path(organization_id)}/join",
+            scope=RESOURCE_SCOPE_KEY,
+            schema=_OrganizationResponse,
+        )
+        return response.organization
 
     async def list_owned(self) -> list[Resource]:
         response = await self._http.request(
@@ -479,6 +561,15 @@ class ResourceSharingClient:
     @staticmethod
     def _grant_path(resource_id: str, grant_id: str) -> str:
         return f"{_RESOURCES_PATH}/{quote(resource_id, safe='')}/grants/{quote(grant_id, safe='')}"
+
+    @staticmethod
+    def _organization_path(organization_id: str) -> str:
+        return f"{_ORGANIZATIONS_PATH}/{quote(organization_id, safe='')}"
+
+    @staticmethod
+    def _validate_organization_id(value: str, what: str) -> None:
+        if not re.fullmatch(_ORGANIZATION_ID_PATTERN, value):
+            raise ERR.CFG_001(f"Invalid {what}")
 
     @staticmethod
     async def _validate_id(value: str, what: str) -> None:

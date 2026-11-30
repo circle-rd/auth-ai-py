@@ -118,6 +118,8 @@ class TestLists:
                         "slug": "circle",
                         "logo": None,
                         "role": "member",
+                        "team": True,
+                        "public": False,
                         "createdAt": "2026-01-01T00:00:00Z",
                     }
                 ]
@@ -127,7 +129,108 @@ class TestLists:
         orgs = await sharing.list_organizations()
 
         assert orgs[0].id == ORG_ID
+        assert orgs[0].team is True
+        assert orgs[0].public is False
         assert last_request(idp).url.path == "/api/user/organizations"
+
+    async def test_lists_discoverable_teams(
+        self, idp: MockIdp, sharing: ResourceSharingClient
+    ) -> None:
+        idp.api_handler = lambda _request: json_response(
+            {
+                "teams": [
+                    {
+                        "id": ORG_ID,
+                        "name": "CIRCLE",
+                        "slug": "circle",
+                        "logo": None,
+                        "public": True,
+                        "member": False,
+                        "role": None,
+                        "createdAt": "2026-01-01T00:00:00Z",
+                    }
+                ],
+                "total": 1,
+            }
+        )
+
+        page = await sharing.list_teams(query=" circle ", member=False, limit=10, offset=20)
+
+        assert page.total == 1
+        assert page.teams[0].public is True
+        assert page.teams[0].member is False
+        assert page.teams[0].role is None
+        request = last_request(idp)
+        assert request.url.path == "/api/user/organizations/discover"
+        assert request.url.params.get("query") == "circle"
+        assert request.url.params.get("member") == "false"
+        assert request.url.params.get("limit") == "10"
+        assert request.url.params.get("offset") == "20"
+
+    async def test_rejects_an_invalid_team_query(
+        self, idp: MockIdp, sharing: ResourceSharingClient
+    ) -> None:
+        with pytest.raises(AuthAiError) as err:
+            await sharing.list_teams(limit=101)
+        assert err.value.code == "CFG_001"
+        assert idp.requests == []
+
+    async def test_updates_team_visibility(
+        self, idp: MockIdp, sharing: ResourceSharingClient
+    ) -> None:
+        idp.api_handler = lambda _request: json_response(
+            {
+                "organization": {
+                    "id": ORG_ID,
+                    "name": "CIRCLE",
+                    "slug": "circle",
+                    "logo": None,
+                    "role": "owner",
+                    "team": True,
+                    "public": True,
+                    "createdAt": "2026-01-01T00:00:00Z",
+                }
+            }
+        )
+
+        organization = await sharing.update_organization(ORG_ID, public=True)
+
+        assert organization.public is True
+        request = last_request(idp)
+        assert request.method == "PATCH"
+        assert request.url.path == f"/api/user/organizations/{ORG_ID}"
+        assert request.json == {"public": True}
+
+    async def test_joins_a_public_team(self, idp: MockIdp, sharing: ResourceSharingClient) -> None:
+        idp.api_handler = lambda _request: json_response(
+            {
+                "organization": {
+                    "id": ORG_ID,
+                    "name": "CIRCLE",
+                    "slug": "circle",
+                    "logo": None,
+                    "role": "member",
+                    "team": True,
+                    "public": True,
+                    "createdAt": "2026-01-01T00:00:00Z",
+                }
+            }
+        )
+
+        organization = await sharing.join_public_team(ORG_ID)
+
+        assert organization.role == "member"
+        request = last_request(idp)
+        assert request.method == "POST"
+        assert request.url.path == f"/api/user/organizations/{ORG_ID}/join"
+
+    async def test_rejects_an_organization_id_that_is_not_one_segment(
+        self, idp: MockIdp, sharing: ResourceSharingClient
+    ) -> None:
+        with pytest.raises(AuthAiError) as err:
+            await sharing.join_public_team("../admin")
+        assert err.value.code == "CFG_001"
+        assert idp.requests == []
 
     async def test_lists_owned_resources(
         self, idp: MockIdp, sharing: ResourceSharingClient
