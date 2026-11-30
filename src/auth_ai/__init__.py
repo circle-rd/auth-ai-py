@@ -61,6 +61,8 @@ from .sharing import (
     Organization,
     Resource,
     ResourceSharingClient,
+    Team,
+    TeamsPage,
     ValidationRequest,
 )
 from .sharing_inputs import Audience
@@ -134,6 +136,8 @@ __all__ = [
     "ResourcePermission",
     "ResourceSharingClient",
     "SessionUser",
+    "Team",
+    "TeamsPage",
     "TokenSet",
     "TokenTypeHint",
     "TopupOptions",

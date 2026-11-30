@@ -14,6 +14,22 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 
 <!-- Add user-visible changes here. Move to a dated section at release time. -->
 
+## [0.6.0] - 2026-11-30
+
+### Added
+
+- `ResourceSharingClient.list_teams(query=..., member=..., limit=..., offset=...)` lists the
+  teams visible to the caller (public teams plus the caller's private teams) through
+  `GET /api/user/organizations/discover`, with the new `Team` and `TeamsPage` models;
+  `member=False` keeps only public teams the caller has not joined.
+- `ResourceSharingClient.update_organization(organization_id, public=...)` changes a team's
+  visibility and `join_public_team(organization_id)` joins a public team directly.
+
+### Changed
+
+- The `Organization` model now requires `team` and `public`; an auth-service answer without
+  them is rejected.
+
 ## [0.5.0] - 2026-11-25
 
 Aligns the resource-sharing clients with application-scoped resources in auth-service: an
@@ -216,7 +232,8 @@ wire contract and error codes.
   families (auth-service signs with ES256).
 - A server-side failure (5xx answer) of the sign-in routes is reported to `on_error`.
 
-[Unreleased]: https://github.com/circle-rd/auth-ai-py/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/circle-rd/auth-ai-py/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.2.0...v0.3.0
