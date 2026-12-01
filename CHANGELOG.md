@@ -12,6 +12,12 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 
 ## [Unreleased]
 
+### Added
+
+- `ResourceSharingClient.delete_organization(organization_id)` deletes a team and every grant
+  naming it. A platform administrator, a superadmin or the team owner may call it; companies
+  remain an auth-service admin decision.
+
 <!-- Add user-visible changes here. Move to a dated section at release time. -->
 
 ## [0.6.0] - 2026-11-30

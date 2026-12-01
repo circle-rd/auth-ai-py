@@ -259,6 +259,19 @@ class ResourceSharingClient:
         )
         return response.organization
 
+    async def delete_organization(self, organization_id: str) -> None:
+        """Deletes a team and every grant naming it.
+
+        A platform administrator, a superadmin or the team owner may call it;
+        companies remain an auth-service admin decision.
+        """
+        self._validate_organization_id(organization_id, "organization id")
+        await self._http.request_empty(
+            "DELETE",
+            self._organization_path(organization_id),
+            scope=RESOURCE_SCOPE_KEY,
+        )
+
     async def join_public_team(self, organization_id: str) -> Organization:
         """Joins a public team directly, as a plain member."""
         self._validate_organization_id(organization_id, "organization id")

@@ -201,6 +201,15 @@ class TestLists:
         assert request.url.path == f"/api/user/organizations/{ORG_ID}"
         assert request.json == {"public": True}
 
+    async def test_deletes_a_team(self, idp: MockIdp, sharing: ResourceSharingClient) -> None:
+        idp.api_handler = lambda _request: httpx2.Response(204)
+
+        await sharing.delete_organization(ORG_ID)
+
+        request = last_request(idp)
+        assert request.method == "DELETE"
+        assert request.url.path == f"/api/user/organizations/{ORG_ID}"
+
     async def test_joins_a_public_team(self, idp: MockIdp, sharing: ResourceSharingClient) -> None:
         idp.api_handler = lambda _request: json_response(
             {
