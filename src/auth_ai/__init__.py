@@ -22,6 +22,7 @@ from .config import (
     WALLET_SELF_SCOPE,
     AuthClientConfig,
 )
+from .device import DeviceAuthorization
 from .errors import (
     ERR,
     AuthAiError,
@@ -112,6 +113,7 @@ __all__ = [
     "BulkShareResult",
     "Catalogue",
     "CatalogueApplication",
+    "DeviceAuthorization",
     "FeatureValue",
     "GatewayAgent",
     "GatewayAuth",

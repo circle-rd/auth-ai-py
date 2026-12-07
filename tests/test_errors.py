@@ -47,7 +47,7 @@ def test_public_json_never_exposes_the_developer_message_or_details() -> None:
 
 
 def test_registry_covers_every_code_with_its_default_message() -> None:
-    assert len(DEFAULT_MESSAGES) == 23
+    assert len(DEFAULT_MESSAGES) == 24
     for code, message in DEFAULT_MESSAGES.items():
         err = getattr(ERR, code)()
         assert isinstance(err, AuthAiError)
