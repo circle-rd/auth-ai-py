@@ -26,6 +26,7 @@ STATUS_BY_CODE: Final[dict[AuthAiErrorCode, int]] = {
     "OIDC_001": 502,
     "OIDC_003": 502,
     "OIDC_004": 501,
+    "OIDC_005": 502,
     "API_001": 502,
     "API_002": 502,
     "GW_001": 402,
