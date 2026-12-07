@@ -14,6 +14,14 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 
 <!-- New entries go here until the release commit moves them under a version. -->
 
+## [0.7.1] - 2026-12-07
+
+### Fixed
+
+- `request_device_code` now caps the provider-declared `interval` at 3600 s and the
+  `slow_down` backoff at the same ceiling, matching the TypeScript SDK; `expires_in`
+  stays bounded by its documented 24 h validation limit.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added

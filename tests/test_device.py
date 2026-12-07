@@ -227,3 +227,67 @@ async def test_rejects_an_unusable_interval_or_lifetime() -> None:
         await auth.request_device_code(["gpu:execute"])
     assert raised.value.code == "OIDC_005"
     assert "device-secret-123" not in str(raised.value)
+
+
+@pytest.mark.asyncio
+async def test_rejects_an_interval_above_the_cap() -> None:
+    idp = create_mock_idp()
+    idp.device_handler = lambda _request: json_response(
+        {
+            "device_code": "device-secret-123",
+            "user_code": "ABCD-EFGH",
+            "verification_uri": f"{ISSUER}/device",
+            "expires_in": 600,
+            "interval": 3601,
+        }
+    )
+    auth = create_test_auth(idp, client_secret=None)
+    with pytest.raises(AuthAiError) as raised:
+        await auth.request_device_code(["gpu:execute"])
+    assert raised.value.code == "OIDC_005"
+
+
+@pytest.mark.asyncio
+async def test_rejects_an_expiry_above_the_cap() -> None:
+    idp = create_mock_idp()
+    idp.device_handler = lambda _request: json_response(
+        {
+            "device_code": "device-secret-123",
+            "user_code": "ABCD-EFGH",
+            "verification_uri": f"{ISSUER}/device",
+            "expires_in": 86_401,
+            "interval": 1,
+        }
+    )
+    auth = create_test_auth(idp, client_secret=None)
+    with pytest.raises(AuthAiError) as raised:
+        await auth.request_device_code(["gpu:execute"])
+    assert raised.value.code == "OIDC_005"
+
+
+@pytest.mark.asyncio
+async def test_caps_the_slow_down_growth_at_the_maximum() -> None:
+    idp = create_mock_idp()
+    idp.device_handler = lambda _request: json_response(
+        {
+            "device_code": "device-secret-123",
+            "user_code": "ABCD-EFGH",
+            "verification_uri": f"{ISSUER}/device",
+            "expires_in": 86_400,
+            "interval": 3_600,
+        }
+    )
+    polls = {"count": 0}
+
+    def token_handler(_request: RecordedRequest) -> httpx2.Response:
+        polls["count"] += 1
+        if polls["count"] <= 2:
+            return json_response({"error": "slow_down"}, 400)
+        return json_response(tokens("refresh-2"))
+
+    idp.token_handler = token_handler
+    auth = create_test_auth(idp, client_secret=None)
+    authorization = await auth.request_device_code(["gpu:execute"])
+    with patch("auth_ai.device.asyncio.sleep", new=AsyncMock()) as sleep:
+        await auth.poll_device_token(authorization)
+    assert [call.args[0] for call in sleep.await_args_list] == [3_600, 3_600, 3_600]
