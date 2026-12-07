@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 DEVICE_GRANT_TYPE: Final = "urn:ietf:params:oauth:grant-type:device_code"
 DEFAULT_INTERVAL_SECONDS: Final = 5
 SLOW_DOWN_ADDITION_SECONDS: Final = 5
+MAX_INTERVAL_SECONDS: Final = 3_600
+MAX_EXPIRES_IN_SECONDS: Final = 86_400
 
 
 class _DeviceAuthorizationBody(BaseModel):
@@ -35,8 +37,8 @@ class _DeviceAuthorizationBody(BaseModel):
     user_code: str
     verification_uri: str
     verification_uri_complete: str | None = None
-    expires_in: int = Field(gt=0, le=86_400)
-    interval: int = Field(default=DEFAULT_INTERVAL_SECONDS, ge=1)
+    expires_in: int = Field(gt=0, le=MAX_EXPIRES_IN_SECONDS)
+    interval: int = Field(default=DEFAULT_INTERVAL_SECONDS, ge=1, le=MAX_INTERVAL_SECONDS)
 
 
 @dataclass(frozen=True, slots=True, eq=False, weakref_slot=True)
@@ -153,7 +155,7 @@ async def poll_device_token(
         if error == "authorization_pending":
             continue
         if error == "slow_down":
-            interval += SLOW_DOWN_ADDITION_SECONDS
+            interval = min(interval + SLOW_DOWN_ADDITION_SECONDS, MAX_INTERVAL_SECONDS)
             continue
         _PENDING.pop(authorization, None)
         raise _rejection(response, body)

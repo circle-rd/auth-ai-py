@@ -239,8 +239,10 @@ async with AuthClient(
 ```
 
 The device code is never returned, logged or put in an error. Polling follows the
-server interval, adds five seconds on `slow_down`, stops on denial or expiry, and
-can be cancelled through an `asyncio.Event` or by cancelling the awaiting task.
+server interval, adds five seconds on `slow_down` (capped at 3600 s), stops on denial or
+expiry, and can be cancelled through an `asyncio.Event` or by cancelling the awaiting
+task. `expires_in` must be within 1–86400 s and `interval` within 1–3600 s; anything
+outside that range is refused with `OIDC_005`.
 
 ## Modules
 
