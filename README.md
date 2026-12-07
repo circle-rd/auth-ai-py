@@ -219,11 +219,13 @@ A public client (a CLI or a local SDK) can sign in without a browser redirect:
 ```python
 from auth_ai import AuthClient, GrantManager, MemoryGrantStore
 
-async with AuthClient({
-    "issuer": "https://auth.example.com",
-    "client_id": "raiversed-sdk",  # public client: no client_secret
-    "redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
-}) as auth:
+async with AuthClient(
+    {
+        "issuer": "https://auth.example.com",
+        "client_id": "raiversed-sdk",  # public client: no client_secret
+        "redirect_uri": "http://127.0.0.1:8765/callback",
+    }
+) as auth:
     authorization = await auth.request_device_code(
         ["gpu:execute"], resource="https://relay.example.com"
     )

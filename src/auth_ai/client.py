@@ -147,7 +147,7 @@ class AuthClient:
         return LoginRequest(url=url, handshake=handshake)
 
     async def request_device_code(
-        self, scopes: Sequence[str], *, resource: str | None = None
+        self, scopes: list[str] | tuple[str, ...], *, resource: str | None = None
     ) -> DeviceAuthorization:
         """Starts an RFC 8628 device authorization for a public client.
 

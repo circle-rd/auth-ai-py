@@ -10,6 +10,10 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 ([CONTRIBUTING.md](CONTRIBUTING.md#2-versioning-and-breaking-changes)) there is no
 `Deprecated` section: incompatible changes go straight to `Removed` and bump the version.
 
+## [Unreleased]
+
+<!-- New entries go here until the release commit moves them under a version. -->
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -17,7 +21,8 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 - `AuthClient.request_device_code(scopes, *, resource=None)` and
   `AuthClient.poll_device_token(authorization, *, cancel=None)` implement the OAuth 2.0
   Device Authorization Grant (RFC 8628) for public clients. The device code lives in a
-  private weak registry (never in `repr`, JSON or errors); polling follows the server
+  private weak registry (never in `repr`, JSON or errors). `DeviceAuthorization` exposes
+  only the verification fields; polling follows the server
   interval, adds five seconds on `slow_down`, and stops on denial, expiry, cancellation
   or `expires_in`. New error `OIDC_005`.
 - `ResourceSharingClient.delete_organization(organization_id)` deletes a team and every grant

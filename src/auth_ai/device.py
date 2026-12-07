@@ -35,8 +35,8 @@ class _DeviceAuthorizationBody(BaseModel):
     user_code: str
     verification_uri: str
     verification_uri_complete: str | None = None
-    expires_in: int
-    interval: int = DEFAULT_INTERVAL_SECONDS
+    expires_in: int = Field(gt=0, le=86_400)
+    interval: int = Field(default=DEFAULT_INTERVAL_SECONDS, ge=1)
 
 
 @dataclass(frozen=True, slots=True, eq=False, weakref_slot=True)
@@ -78,14 +78,18 @@ async def request_device_code(
     form: dict[str, str] = {"scope": " ".join(scopes)}
     if resource is not None:
         form["resource"] = resource
-    response = await endpoints.post(endpoint, form)
+    try:
+        response = await endpoints.post(endpoint, form)
+    except AuthAiError:
+        raise ERR.OIDC_005("The device authorization request failed") from None
     body = _json_object(response)
     if not response.is_success:
         raise _rejection(response, body)
     try:
         parsed = _DeviceAuthorizationBody.model_validate(body)
-    except ValidationError as err:
-        raise ERR.OIDC_005("The device authorization response has an unexpected shape") from err
+    except ValidationError:
+        # Pydantic includes the whole input in its message, device_code included.
+        raise ERR.OIDC_005("The device authorization response has an unexpected shape") from None
 
     authorization = DeviceAuthorization(
         user_code=parsed.user_code,
@@ -116,14 +120,14 @@ async def poll_device_token(
     if pending is None:
         raise ERR.OIDC_005("Unknown or already consumed device authorization")
     device_code, resource = pending
-    deadline = time.monotonic() + authorization.expires_in
     interval = authorization.interval
 
     while True:
-        await _wait(interval, cancel)
-        if time.monotonic() > deadline:
+        remaining = authorization.expires_at - int(time.time())
+        if remaining <= 0:
             _PENDING.pop(authorization, None)
             raise ERR.OIDC_005("Device authorization expired")
+        await _wait(min(interval, remaining), cancel)
 
         form: dict[str, str] = {
             "grant_type": DEVICE_GRANT_TYPE,
@@ -131,14 +135,19 @@ async def poll_device_token(
         }
         if resource is not None:
             form["resource"] = resource
-        response = await endpoints.post(provider.metadata.token_endpoint, form)
+        try:
+            response = await endpoints.post(provider.metadata.token_endpoint, form)
+        except AuthAiError:
+            # The transport error carries the request body, device_code included.
+            _PENDING.pop(authorization, None)
+            raise ERR.OIDC_005("The device token request failed") from None
         body = _json_object(response)
         if response.is_success:
             try:
                 _PENDING.pop(authorization, None)
                 return to_token_set(TokenResponse.model_validate(body))
-            except ValidationError as err:
-                raise ERR.OIDC_005("The token response has an unexpected shape") from err
+            except ValidationError:
+                raise ERR.OIDC_005("The token response has an unexpected shape") from None
 
         error = body.get("error") if body else None
         if error == "authorization_pending":

@@ -208,3 +208,22 @@ async def test_maps_an_unknown_device_refusal_without_an_oauth_error() -> None:
         await auth.poll_device_token(authorization)
     assert raised.value.code == "OIDC_005"
     assert raised.value.details == {"status": 500}
+
+
+@pytest.mark.asyncio
+async def test_rejects_an_unusable_interval_or_lifetime() -> None:
+    idp = create_mock_idp()
+    idp.device_handler = lambda _request: json_response(
+        {
+            "device_code": "device-secret-123",
+            "user_code": "ABCD-EFGH",
+            "verification_uri": f"{ISSUER}/device",
+            "expires_in": 600,
+            "interval": 0,
+        }
+    )
+    auth = create_test_auth(idp, client_secret=None)
+    with pytest.raises(AuthAiError) as raised:
+        await auth.request_device_code(["gpu:execute"])
+    assert raised.value.code == "OIDC_005"
+    assert "device-secret-123" not in str(raised.value)
