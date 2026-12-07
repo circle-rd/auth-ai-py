@@ -227,7 +227,7 @@ async with AuthClient(
     }
 ) as auth:
     authorization = await auth.request_device_code(
-        ["gpu:execute"], resource="https://relay.example.com"
+        ["gpu:execute", "offline_access"], resource="https://relay.example.com"
     )
     print(authorization.verification_uri_complete or authorization.verification_uri)
     print(f"Code: {authorization.user_code}")
