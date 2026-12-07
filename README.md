@@ -212,6 +212,34 @@ await machine.consumption.report(user_id, "audits", 1, idempotency_key="audit-42
 
 A complete, deployable application lives in [`examples/minimal`](examples/minimal).
 
+## Device authorization (RFC 8628)
+
+A public client (a CLI or a local SDK) can sign in without a browser redirect:
+
+```python
+from auth_ai import AuthClient, GrantManager, MemoryGrantStore
+
+async with AuthClient({
+    "issuer": "https://auth.example.com",
+    "client_id": "raiversed-sdk",  # public client: no client_secret
+    "redirect_uri": "urn:ietf:wg:oauth:2.0:oob",
+}) as auth:
+    authorization = await auth.request_device_code(
+        ["gpu:execute"], resource="https://relay.example.com"
+    )
+    print(authorization.verification_uri_complete or authorization.verification_uri)
+    print(f"Code: {authorization.user_code}")
+
+    tokens = await auth.poll_device_token(authorization)
+    if tokens.refresh_token:
+        grants = GrantManager(auth=auth, store=MemoryGrantStore())
+        await grants.save("this-device", tokens.refresh_token)
+```
+
+The device code is never returned, logged or put in an error. Polling follows the
+server interval, adds five seconds on `slow_down`, stops on denial or expiry, and
+can be cancelled through an `asyncio.Event` or by cancelling the awaiting task.
+
 ## Modules
 
 | Import                | What it gives you                                                                       |

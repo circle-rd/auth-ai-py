@@ -47,6 +47,7 @@ class ProviderMetadata(BaseModel):
     introspection_endpoint: str | None = None
     revocation_endpoint: str | None = None
     end_session_endpoint: str | None = None
+    device_authorization_endpoint: str | None = None
     id_token_signing_alg_values_supported: list[str] = []
     authorization_response_iss_parameter_supported: bool = False
 

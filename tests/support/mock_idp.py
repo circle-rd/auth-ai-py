@@ -77,6 +77,16 @@ class MockIdp:
     metadata: dict[str, Any]
     requests: list[RecordedRequest] = field(default_factory=list)
     token_handler: Handler = lambda _request: json_response({"error": "server_error"}, 500)
+    device_handler: Handler = lambda _request: json_response(
+        {
+            "device_code": "device-secret-123",
+            "user_code": "ABCD-EFGH",
+            "verification_uri": f"{ISSUER}/device",
+            "verification_uri_complete": f"{ISSUER}/device?user_code=ABCD-EFGH",
+            "expires_in": 600,
+            "interval": 1,
+        }
+    )
     userinfo_handler: Handler = lambda _request: json_response({"sub": "user-1"})
     api_handler: Handler = lambda _request: json_response(
         {"error": {"code": "APP_002", "message": "unhandled"}}, 404
@@ -145,6 +155,8 @@ class MockIdp:
                 return json_response(self.jwks)
             case "/token":
                 return await _call(self.token_handler, recorded)
+            case "/device":
+                return await _call(self.device_handler, recorded)
             case "/userinfo":
                 return await _call(self.userinfo_handler, recorded)
             case "/revoke":
@@ -176,11 +188,16 @@ def create_mock_idp() -> MockIdp:
         "introspection_endpoint": f"{ISSUER}/introspect",
         "revocation_endpoint": f"{ISSUER}/revoke",
         "end_session_endpoint": f"{ISSUER}/end-session",
+        "device_authorization_endpoint": f"{ISSUER}/device",
         "response_types_supported": ["code"],
         "subject_types_supported": ["public"],
         "id_token_signing_alg_values_supported": ["ES256"],
         "code_challenge_methods_supported": ["S256"],
-        "grant_types_supported": ["authorization_code", "refresh_token"],
+        "grant_types_supported": [
+            "authorization_code",
+            "refresh_token",
+            "urn:ietf:params:oauth:grant-type:device_code",
+        ],
         "token_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post"],
         "authorization_response_iss_parameter_supported": True,
     }

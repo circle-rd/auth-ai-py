@@ -11,6 +11,7 @@ type AuthAiErrorCode = Literal[
     "OIDC_002",
     "OIDC_003",
     "OIDC_004",
+    "OIDC_005",
     "TOK_001",
     "TOK_002",
     "TOK_003",
@@ -37,6 +38,7 @@ DEFAULT_MESSAGES: Final[Mapping[AuthAiErrorCode, str]] = {
     "OIDC_002": "Invalid authorization response",
     "OIDC_003": "Token request failed",
     "OIDC_004": "The identity provider does not support this operation",
+    "OIDC_005": "Device authorization was denied, expired or failed",
     "TOK_001": "Token verification failed",
     "TOK_002": "No usable grant for this user: sign in again",
     "TOK_003": "Missing or malformed bearer credentials",
@@ -139,6 +141,7 @@ class _ErrorRegistry:
     OIDC_002: Final = ErrorFactory("OIDC_002")
     OIDC_003: Final = ErrorFactory("OIDC_003")
     OIDC_004: Final = ErrorFactory("OIDC_004")
+    OIDC_005: Final = ErrorFactory("OIDC_005")
     TOK_001: Final = ErrorFactory("TOK_001")
     TOK_002: Final = ErrorFactory("TOK_002")
     TOK_003: Final = ErrorFactory("TOK_003")

@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from .claims import IdTokenClaims, UserInfoClaims
 from .config import AuthClientConfig
+from .device import DeviceAuthorization, poll_device_token, request_device_code
 from .errors import ERR
 from .id_token import check_id_token_binding
 from .introspection import IntrospectionResult
@@ -27,6 +28,7 @@ from .types import (
 )
 
 if TYPE_CHECKING:
+    import asyncio
     from collections.abc import Mapping, Sequence
     from types import TracebackType
 
@@ -143,6 +145,27 @@ class AuthClient:
         parameters.extend(("resource", resource) for resource in self.config.resources)
         url = _with_query(provider.metadata.authorization_endpoint, parameters)
         return LoginRequest(url=url, handshake=handshake)
+
+    async def request_device_code(
+        self, scopes: Sequence[str], *, resource: str | None = None
+    ) -> DeviceAuthorization:
+        """Starts an RFC 8628 device authorization for a public client.
+
+        The device code stays in a module-private registry: it never appears in
+        the returned object, its `repr`, a log line or an error.
+        """
+        provider = await self._provider.get()
+        return await request_device_code(self._endpoints, provider, scopes, resource=resource)
+
+    async def poll_device_token(
+        self,
+        authorization: DeviceAuthorization,
+        *,
+        cancel: asyncio.Event | None = None,
+    ) -> TokenSet:
+        """Polls until approval, denial or expiry; cancellable through `cancel`."""
+        provider = await self._provider.get()
+        return await poll_device_token(self._endpoints, provider, authorization, cancel=cancel)
 
     async def handle_callback(self, callback_url: str, handshake: LoginHandshake) -> LoginResult:
         """Completes the sign-in from the callback URL.
