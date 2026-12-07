@@ -290,4 +290,4 @@ async def test_caps_the_slow_down_growth_at_the_maximum() -> None:
     authorization = await auth.request_device_code(["gpu:execute"])
     with patch("auth_ai.device.asyncio.sleep", new=AsyncMock()) as sleep:
         await auth.poll_device_token(authorization)
-    assert [call.args[0] for call in sleep.await_args_list] == [3_600, 3_600, 3_600]
+    assert [invocation.args[0] for invocation in sleep.await_args_list] == [3_600, 3_600, 3_600]
