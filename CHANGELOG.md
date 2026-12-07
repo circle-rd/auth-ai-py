@@ -14,6 +14,14 @@ Sections, when present, appear in this order: `Added`, `Changed`, `Removed`,
 
 <!-- New entries go here until the release commit moves them under a version. -->
 
+## [0.7.1] - 2026-12-07
+
+### Fixed
+
+- `request_device_code` now refuses a provider-declared `interval` above 3600 s (with
+  the existing `expires_in` limit of 86400 s) with `OIDC_005`, and the `slow_down`
+  backoff is capped at the same 3600 s ceiling, matching the TypeScript and Rust SDKs.
+
 ## [0.7.0] - 2026-12-07
 
 ### Added
@@ -247,7 +255,9 @@ wire contract and error codes.
   families (auth-service signs with ES256).
 - A server-side failure (5xx answer) of the sign-in routes is reported to `on_error`.
 
-[Unreleased]: https://github.com/circle-rd/auth-ai-py/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/circle-rd/auth-ai-py/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/circle-rd/auth-ai-py/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/circle-rd/auth-ai-py/compare/v0.3.0...v0.4.0
